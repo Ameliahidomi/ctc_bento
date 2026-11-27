@@ -254,6 +254,9 @@ const specialRestaurantImages = {
   "月宮寶盒烤肉飯": [
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/uuezh.jpg"
   ],
+  "二番紅鍋燒食事": [
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/erfanhang.jpg"
+  ],
   "灶蹄蹤堂": [
      "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/zaotizongtang.jpg"
   ]
@@ -415,7 +418,7 @@ function handleDynamicUI() {
   // 自動去除日期前綴 (如 11/18 ) 進行手動輸入判定
   const cleanName = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
   const items = MENUS[restaurant] || [];
-  const isCustomInput = (items.length === 0) || cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("豆坊");
+  const isCustomInput = (items.length === 0) || cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("二番紅鍋燒食事");
 
   if (isCustomInput) {
     el("menuItem").classList.add("hidden");       
@@ -546,7 +549,7 @@ el("addLunch").onclick = async () => {
   
   let itemObj = { cat: "手動輸入", name: "", price: 0 };
   const cleanName = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
-  const isCustomInput = cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("豆坊") || (MENUS[restaurant] && MENUS[restaurant].length === 0);
+  const isCustomInput = cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("二番紅鍋燒食事") || (MENUS[restaurant] && MENUS[restaurant].length === 0);
   
   if (isCustomInput) {
     const customName = el("customItem").value.trim();
@@ -680,7 +683,7 @@ async function startEditOrder(id) {
   populateMenu(order.restaurant);
 
   const cleanName = order.restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
-  const isCustomInput = cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("豆坊");
+  const isCustomInput = cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("二番紅鍋燒食事");
   if (isCustomInput) {
     el("customItem").value = order.item;
     el("customPrice").value = order.price;

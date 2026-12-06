@@ -150,7 +150,7 @@ button:hover {
   </div>
   <div id="page-home" class="hidden">
     <p id="welcome" style="font-weight:bold; font-size:18px"></p>
-    <div class="center"><button id="toLunch">🍱 午餐</button><button id="toTea" class="secondary hidden">☕ 下午茶</button></div>
+    <div class="center"><button id="toLunch">🍱 午餐</button><button id="toTea" class="secondary">☕ 下午茶</button></div>
   </div>
   <div id="page-lunch" class="hidden">
     <div class="row">
@@ -201,7 +201,6 @@ const potMainConfigs = {
   "五花馬水餃館": { categoryKey: "麵食類", options: ["白麵", "蔬菜麵"], label: "🍜 主食選擇" },
   "吃得巧海苔飯捲": { categoryKey: "口味", options: ["正常", "換拾穀+$10", "加菜+$10", "加飯+$15", "加肉+$15"], label: "🍜 份量加購" },
   "水粉嬤便當": { categoryKey: "便當系列", options: ["正常", "半飯", "不飯"], label: "🍜 主食選擇" },
-  "豆坊": { img: "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Doufun.jpg" },
   "小舅刈包": { img: "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/yuyu.jpg" },
   "江鳥紅": { categoryKey: "鍋燒系列", options: ["冬粉", "飯", "意麵+$10", "拉麵+$10"], label: "🍜 主食選擇" },
   "69 Pizza": [
@@ -251,6 +250,18 @@ const specialRestaurantImages = {
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/scontent01.jpg",
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/scontent02.jpg"
   ],
+  "豆坊": [
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dofun01.jpg",
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dofun02.jpg"
+  ],
+  "橫油條創意料理": [
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough01.jpg",
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough02.jpg",
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough03.jpg",
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough04.jpg",
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough05.jpg",
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough06.jpg",
+  ],
   "月宮寶盒烤肉飯": [
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/uuezh.jpg"
   ],
@@ -268,7 +279,65 @@ let MY_ORDERS_DATA = [];
 
 const el = id => document.getElementById(id);
 
-el("closeNotice").onclick = () => { el("noticeModal").style.display = "none"; el("page-login").classList.remove("hidden"); };
+// --- 12/7 ~ 12/31 聖誕背景音樂隨機播放設定 ---
+const XMAS_TRACKS = Array.from({ length: 16 }, (_, i) => {
+  const num = String(i + 1).padStart(2, '0');
+  return `https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/audio/xmasbg${num}.mp3`;
+});
+
+let bgmAudio = null;
+let bgmStarted = false;
+
+function isXmasSeason() {
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const day = now.getDate();
+  return month === 12 && day >= 7 && day <= 31;
+}
+
+function playRandomXmasBgm() {
+  if (!isXmasSeason() || XMAS_TRACKS.length === 0) return;
+  if (!bgmAudio) {
+    bgmAudio = new Audio();
+    bgmAudio.volume = 0.35;
+    bgmAudio.addEventListener("ended", playRandomXmasBgm);
+    bgmAudio.addEventListener("error", () => {
+      // 若單一曲目載入失敗，延遲 1 秒嘗試下一首隨機曲目
+      setTimeout(playRandomXmasBgm, 1000);
+    });
+  }
+  let nextSrc = XMAS_TRACKS[Math.floor(Math.random() * XMAS_TRACKS.length)];
+  if (XMAS_TRACKS.length > 1 && bgmAudio.src === nextSrc) {
+    const others = XMAS_TRACKS.filter(src => src !== bgmAudio.src);
+    nextSrc = others[Math.floor(Math.random() * others.length)];
+  }
+  bgmAudio.src = nextSrc;
+  bgmAudio.play().then(() => {
+    bgmStarted = true;
+  }).catch(() => {
+    // 若被瀏覽器阻擋自動播放，等待首次點擊互動再啟動
+  });
+}
+
+function initSeasonalBgm() {
+  if (!isXmasSeason()) return;
+  playRandomXmasBgm();
+  const unlockBgm = () => {
+    if (!bgmStarted) {
+      playRandomXmasBgm();
+    }
+    if (bgmStarted) {
+      document.removeEventListener("click", unlockBgm);
+      document.removeEventListener("keydown", unlockBgm);
+    }
+  };
+  document.addEventListener("click", unlockBgm);
+  document.addEventListener("keydown", unlockBgm);
+}
+
+initSeasonalBgm();
+
+el("closeNotice").onclick = () => { el("noticeModal").style.display = "none"; el("page-login").classList.remove("hidden"); if (!bgmStarted) playRandomXmasBgm(); };
 
 el("btnLogin").onclick = async () => {
   const empId = el("empId").value.trim(); if (!empId) return;
@@ -418,7 +487,7 @@ function handleDynamicUI() {
   // 自動去除日期前綴 (如 11/18 ) 進行手動輸入判定
   const cleanName = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
   const items = MENUS[restaurant] || [];
-  const isCustomInput = (items.length === 0) || cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("二番紅鍋燒食事");
+  const isCustomInput = (items.length === 0) || cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("豆坊");
 
   if (isCustomInput) {
     el("menuItem").classList.add("hidden");       
@@ -549,7 +618,7 @@ el("addLunch").onclick = async () => {
   
   let itemObj = { cat: "手動輸入", name: "", price: 0 };
   const cleanName = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
-  const isCustomInput = cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("二番紅鍋燒食事") || (MENUS[restaurant] && MENUS[restaurant].length === 0);
+  const isCustomInput = cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("豆坊") || (MENUS[restaurant] && MENUS[restaurant].length === 0);
   
   if (isCustomInput) {
     const customName = el("customItem").value.trim();
@@ -683,7 +752,7 @@ async function startEditOrder(id) {
   populateMenu(order.restaurant);
 
   const cleanName = order.restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
-  const isCustomInput = cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("二番紅鍋燒食事");
+  const isCustomInput = cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("豆坊");
   if (isCustomInput) {
     el("customItem").value = order.item;
     el("customPrice").value = order.price;

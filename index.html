@@ -246,21 +246,21 @@ const potMainConfigs = {
 };
 
 const specialRestaurantImages = {
-  "萬客臨": [
-    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/scontent01.jpg",
-    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/scontent02.jpg"
-  ],
   "豆坊": [
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dofun01.jpg",
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dofun02.jpg"
   ],
-  "橫油條創意料理": [
+  "橫油條創意美食": [
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough01.jpg",
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough02.jpg",
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough03.jpg",
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough04.jpg",
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough05.jpg",
-    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough06.jpg",
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/Dough06.jpg"
+  ],
+  "萬客臨": [
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/scontent01.jpg",
+    "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/scontent02.jpg"
   ],
   "月宮寶盒烤肉飯": [
     "https://raw.githubusercontent.com/Ameliahidomi/ctc_bento/main/uuezh.jpg"
@@ -405,16 +405,24 @@ async function loadMenus(mode) {
 }
 
 function getRestaurantImages(restaurant) {
-  // 自動去除日期前綴 (如 11/18 ) 進行圖片對應
+  if (!restaurant) return null;
+  // 自動去除日期前綴 (如 11/18 ) 與多餘空白進行圖片對應
   const cleanName = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
+  const compactName = cleanName.replace(/\s+/g, '');
   
-  const specialKey = Object.keys(specialRestaurantImages).find(k => cleanName.includes(k) || restaurant.includes(k));
+  const specialKey = Object.keys(specialRestaurantImages).find(k => {
+    const ck = k.replace(/\s+/g, '');
+    return cleanName.includes(k) || restaurant.includes(k) || compactName.includes(ck);
+  });
   let specialImages = specialKey ? specialRestaurantImages[specialKey] : null;
-  const configKey = Object.keys(potMainConfigs).find(k => cleanName.includes(k) || restaurant.includes(k));
+  const configKey = Object.keys(potMainConfigs).find(k => {
+    const ck = k.replace(/\s+/g, '');
+    return cleanName.includes(k) || restaurant.includes(k) || compactName.includes(ck);
+  });
   let configData = configKey ? potMainConfigs[configKey] : null;
   
   if (!specialImages && configData && configData.img) {
-    specialImages = [configData.img];
+    specialImages = Array.isArray(configData.img) ? configData.img : [configData.img];
   }
   return specialImages;
 }
@@ -812,9 +820,7 @@ el("toLunch").onclick = () => {
   el("page-home").classList.add("hidden"); 
   el("page-lunch").classList.remove("hidden"); 
   resetFormInputs();
-  if (Object.keys(MENUS).length === 0) {
-    loadMenus("lunch");
-  }
+  loadMenus("lunch");
 };
 
 el("toTea").onclick = () => { 

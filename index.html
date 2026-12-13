@@ -32,7 +32,7 @@ button:disabled{ background:#ccc !important; cursor:not-allowed; }
 button.secondary{background:#ffb777;color:#000}
 .center{display:flex;justify-content:center;gap:12px;margin:16px 0}
 .menu-area{ border:1px dashed #ffd3b8; padding:12px;border-radius:8px;background:#fff7f0 }
-.hidden{display:none}
+.hidden{display:none !important}
 .order-item{position:relative;padding:12px;padding-right:160px;border-bottom:1px solid #eee;margin-bottom:4px}
 .order-item .btn-group{
   position:absolute;right:10px;top:50%;
@@ -157,6 +157,14 @@ button:hover {
       <label>🏪 餐廳名稱</label>
       <select id="restaurant"></select>
       <button id="btnViewMenuImg" class="secondary hidden" style="padding:4px 8px; font-size:12px;">🖼️ 查看菜單圖片</button>
+      <a id="pizzaHutLinkBtn" 
+         href="https://www.pizzahut.com.tw/order/?mode=step_2&ct=3&cu=20/" 
+         target="_blank" 
+         rel="noopener noreferrer" 
+         class="hidden"
+         style="padding: 5px 10px; background-color: #e31837; color: #fff; text-decoration: none; border-radius: 6px; font-size: 13px; white-space: nowrap;">
+         🍕 開啟必勝客官網菜單
+      </a>
     </div>
     <div class="menu-area">
       <div class="row">
@@ -279,6 +287,77 @@ let MY_ORDERS_DATA = [];
 
 const el = id => document.getElementById(id);
 
+const DEFAULT_NOTE_PLACEHOLDER = "例: 少醬、不要蔥....";
+const REQUIRED_NOTE_PLACEHOLDER = "⚠️ 必填！請於備註填寫口味、餅皮、副食或飲料";
+
+function isPizzaHut(restaurant) {
+  if (!restaurant) return false;
+  const clean = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim().toLowerCase();
+  return clean.includes("pizza hut") || clean.includes("必勝客");
+}
+
+function updateNoteState(shouldFocus = false) {
+  const noteInput = el("note");
+  const menuSel = el("menuItem");
+  const restaurant = el("restaurant") ? el("restaurant").value : "";
+  if (!noteInput || !menuSel) return false;
+
+  let mealName = "";
+  if (menuSel.value && !menuSel.value.startsWith("🔄")) {
+    try {
+      mealName = String(JSON.parse(menuSel.value).name || "");
+    } catch (e) {}
+  }
+
+  const isPizza = isPizzaHut(restaurant);
+  const isMealRequired = mealName.includes("請於備註填");
+  const highlightNote = isPizza || isMealRequired;
+
+  if (highlightNote) {
+    noteInput.style.flex = "1";
+    noteInput.style.width = "100%";
+    noteInput.style.maxWidth = "580px";
+    noteInput.style.boxSizing = "border-box";
+    noteInput.style.border = "2px solid #e31837";
+    noteInput.style.backgroundColor = "#fff8f8";
+    noteInput.placeholder = isPizza
+      ? "⚠️ 單點請填「單點」；套餐請填「套餐 + 飲料或餅皮」（例：套餐 可樂 / 套餐 鬆厚餅皮）"
+      : REQUIRED_NOTE_PLACEHOLDER;
+    if (shouldFocus) noteInput.focus();
+  } else {
+    noteInput.style.flex = "";
+    noteInput.style.width = "";
+    noteInput.style.maxWidth = "";
+    noteInput.style.boxSizing = "";
+    noteInput.style.border = "1px solid #ddd";
+    noteInput.style.backgroundColor = "";
+    noteInput.placeholder = DEFAULT_NOTE_PLACEHOLDER;
+  }
+  return isMealRequired;
+}
+
+function validatePizzaHutNote(noteText) {
+  const trimmed = String(noteText || "").trim();
+  if (!trimmed) {
+    return "⚠️ 選擇必勝客時，單點請填寫「單點」；套餐請填寫「套餐」並註明「飲料」或「餅皮」。";
+  }
+
+  // 若為單點，直接通過
+  if (trimmed.includes("單點")) {
+    return "";
+  }
+
+  // 非單點則視為套餐：需同時包含「套餐」以及「飲料」或「餅皮」
+  const hasCombo = trimmed.includes("套餐");
+  const hasDrinkOrCrust = trimmed.includes("飲料") || trimmed.includes("餅皮");
+
+  if (!hasCombo || !hasDrinkOrCrust) {
+    return "⚠️ 必勝客套餐需在備註填寫「套餐」，且須包含「飲料」或「餅皮」（例如：套餐 飲料 / 套餐 餅皮）。";
+  }
+
+  return "";
+}
+
 // --- 12/7 ~ 12/31 聖誕背景音樂隨機播放設定 ---
 const XMAS_TRACKS = Array.from({ length: 16 }, (_, i) => {
   const num = String(i + 1).padStart(2, '0');
@@ -302,7 +381,6 @@ function playRandomXmasBgm() {
     bgmAudio.volume = 0.35;
     bgmAudio.addEventListener("ended", playRandomXmasBgm);
     bgmAudio.addEventListener("error", () => {
-      // 若單一曲目載入失敗，延遲 1 秒嘗試下一首隨機曲目
       setTimeout(playRandomXmasBgm, 1000);
     });
   }
@@ -314,9 +392,7 @@ function playRandomXmasBgm() {
   bgmAudio.src = nextSrc;
   bgmAudio.play().then(() => {
     bgmStarted = true;
-  }).catch(() => {
-    // 若被瀏覽器阻擋自動播放，等待首次點擊互動再啟動
-  });
+  }).catch(() => {});
 }
 
 function initSeasonalBgm() {
@@ -381,6 +457,7 @@ async function loadMenus(mode) {
   const sel = el("restaurant");
   sel.innerHTML = "<option disabled selected>🔄 菜單更新中，請稍候...</option>";
   el("menuItem").innerHTML = "";
+  if (el("pizzaHutLinkBtn")) el("pizzaHutLinkBtn").classList.add("hidden");
   
   const actionName = (mode === "tea") ? "getTeaMenus" : "getMenus";
   
@@ -400,13 +477,13 @@ async function loadMenus(mode) {
       triggerRestaurantChange(sel.value);
     }
   } catch (e) {
+    console.error("loadMenus error:", e);
     sel.innerHTML = "<option disabled>❌ 載入失敗，請重新切換試試</option>";
   }
 }
 
 function getRestaurantImages(restaurant) {
   if (!restaurant) return null;
-  // 自動去除日期前綴 (如 11/18 ) 與多餘空白進行圖片對應
   const cleanName = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
   const compactName = cleanName.replace(/\s+/g, '');
   
@@ -428,6 +505,15 @@ function getRestaurantImages(restaurant) {
 }
 
 function triggerRestaurantChange(restaurant) {
+  const pizzaBtn = el("pizzaHutLinkBtn");
+  if (pizzaBtn) {
+    if (isPizzaHut(restaurant)) {
+      pizzaBtn.classList.remove("hidden");
+    } else {
+      pizzaBtn.classList.add("hidden");
+    }
+  }
+
   populateMenu(restaurant);
   
   const imgs = getRestaurantImages(restaurant);
@@ -481,10 +567,10 @@ function populateMenu(restaurant) {
     const option = document.createElement("option"); option.value = JSON.stringify(it);
     option.textContent = `${it.name} — ${it.price}元`; sel.appendChild(option);
   });
-  handleDynamicUI();
+  handleDynamicUI(false);
 }
 
-function handleDynamicUI() {
+function handleDynamicUI(shouldFocusNote = false) {
   const restaurant = el("restaurant").value; 
   const container = el("potMainContainer");
   
@@ -492,7 +578,6 @@ function handleDynamicUI() {
   el("additionalRow").classList.add("hidden"); 
   el("friesRow").classList.add("hidden");
 
-  // 自動去除日期前綴 (如 11/18 ) 進行手動輸入判定
   const cleanName = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
   const items = MENUS[restaurant] || [];
   const isCustomInput = (items.length === 0) || cleanName.includes("月宮寶盒烤肉飯") || cleanName.includes("豆坊");
@@ -501,12 +586,15 @@ function handleDynamicUI() {
     el("menuItem").classList.add("hidden");       
     el("customItem").classList.remove("hidden");    
     el("priceRow").classList.remove("hidden");      
+    updateNoteState(false);
     return; 
   } else {
     el("menuItem").classList.remove("hidden");
     el("customItem").classList.add("hidden");
     el("priceRow").classList.add("hidden");
   }
+
+  updateNoteState(shouldFocusNote);
 
   const itemVal = el("menuItem").value;
   if (!itemVal || itemVal.startsWith("🔄")) return; 
@@ -611,18 +699,25 @@ function resetFormInputs() {
   el("customPrice").value = "";
   el("qty").value = "1";
   el("note").value = "";
+  el("note").placeholder = DEFAULT_NOTE_PLACEHOLDER;
+  el("note").style.border = "1px solid #ddd";
+  el("note").style.backgroundColor = "";
+  el("note").style.flex = "";
+  el("note").style.width = "";
+  el("note").style.maxWidth = "";
+  el("note").style.boxSizing = "";
   el("spice").selectedIndex = 0;
   el("addFries").value = "";
 }
 
 el("cancelEdit").onclick = () => {
   resetFormInputs();
-  handleDynamicUI();
+  handleDynamicUI(false);
 };
 
 el("addLunch").onclick = async () => {
   const restaurant = el("restaurant").value;
-  if(restaurant.startsWith("🔄")) return; 
+  if(!restaurant || restaurant.startsWith("🔄")) return; 
   
   let itemObj = { cat: "手動輸入", name: "", price: 0 };
   const cleanName = restaurant.replace(/^\d{1,2}\/\d{1,2}\s*/, '').trim();
@@ -639,6 +734,14 @@ el("addLunch").onclick = async () => {
     itemObj.price = customPrice;
   } else {
     itemObj = JSON.parse(el("menuItem").value);
+  }
+
+  const noteVal = el("note").value.trim();
+  if (String(itemObj.name).includes("請於備註填") && noteVal === "") {
+    updateNoteState(false);
+    alert("⚠️ 請在「備註欄」填寫口味、餅皮、副食或飲料選項後再送出！");
+    el("note").focus();
+    return;
   }
 
   el("addLunch").disabled = true;
@@ -685,13 +788,14 @@ el("addLunch").onclick = async () => {
         price: itemObj.price, 
         spice: el("spice").value, 
         qty: el("qty").value, 
-        note: el("note").value, 
+        note: noteVal, 
         potMain: potMainVal
       })
     });
     
     alert(isEdit ? "訂單已更新完成！" : "訂單已新增"); 
     resetFormInputs();
+    handleDynamicUI(false);
     renderOrders(); 
   } catch (err) {
     alert("操作失敗，請稍後再試！");
@@ -756,6 +860,14 @@ async function startEditOrder(id) {
     await loadMenus("lunch");
     el("restaurant").value = order.restaurant;
   }
+
+  if (el("pizzaHutLinkBtn")) {
+    if (isPizzaHut(order.restaurant)) {
+      el("pizzaHutLinkBtn").classList.remove("hidden");
+    } else {
+      el("pizzaHutLinkBtn").classList.add("hidden");
+    }
+  }
   
   populateMenu(order.restaurant);
 
@@ -778,7 +890,7 @@ async function startEditOrder(id) {
     }
   }
 
-  handleDynamicUI();
+  handleDynamicUI(false);
 
   if (order.potMain) {
     const checkboxes = document.querySelectorAll('input[name="customOption"]');
@@ -802,6 +914,7 @@ async function startEditOrder(id) {
   el("spice").value = order.spice || "不加";
   el("qty").value = order.qty || "1";
   el("note").value = order.note || "";
+  updateNoteState(false);
   
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -814,7 +927,7 @@ async function deleteOrder(id) {
 }
 
 el("restaurant").onchange = () => triggerRestaurantChange(el("restaurant").value);
-el("menuItem").onchange = handleDynamicUI;
+el("menuItem").onchange = () => handleDynamicUI(true);
 
 el("toLunch").onclick = () => { 
   el("page-home").classList.add("hidden"); 

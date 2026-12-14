@@ -339,7 +339,7 @@ function updateNoteState(shouldFocus = false) {
 function validatePizzaHutNote(noteText) {
   const trimmed = String(noteText || "").trim();
   if (!trimmed) {
-    return "⚠️ 選擇必勝客時，單點請填寫「單點」；套餐請填寫「套餐」並註明「飲料」或「餅皮」。";
+    return "⚠️ 選擇必勝客時，單點請填寫「單點」；套餐請填寫「套餐」並註明飲料或餅皮（例：套餐 可樂 / 套餐 鬆厚）。";
   }
 
   // 若為單點，直接通過
@@ -347,12 +347,15 @@ function validatePizzaHutNote(noteText) {
     return "";
   }
 
-  // 非單點則視為套餐：需同時包含「套餐」以及「飲料」或「餅皮」
-  const hasCombo = trimmed.includes("套餐");
-  const hasDrinkOrCrust = trimmed.includes("飲料") || trimmed.includes("餅皮");
+  // 必須包含「套餐」
+  if (!trimmed.includes("套餐")) {
+    return "⚠️ 必勝客備註請填寫「單點」，或是填寫「套餐 + 飲料/餅皮」（例：套餐 可樂 / 套餐 鬆厚）。";
+  }
 
-  if (!hasCombo || !hasDrinkOrCrust) {
-    return "⚠️ 必勝客套餐需在備註填寫「套餐」，且須包含「飲料」或「餅皮」（例如：套餐 飲料 / 套餐 餅皮）。";
+  // 將「套餐」及常見連接符號移除後，檢查是否還有填寫飲料或餅皮內容
+  const detail = trimmed.replace(/套餐/g, "").replace(/[+＋、,，/／:：\-\s]/g, "");
+  if (detail.length === 0) {
+    return "⚠️ 請在「套餐」後方補充飲料名稱或餅皮種類（例：套餐 可樂 / 套餐 鬆厚餅皮）。";
   }
 
   return "";
@@ -736,7 +739,18 @@ el("addLunch").onclick = async () => {
     itemObj = JSON.parse(el("menuItem").value);
   }
 
-  const noteVal = el("note").value.trim();
+const noteVal = el("note").value.trim();
+
+  if (isPizzaHut(restaurant)) {
+    const pizzaErr = validatePizzaHutNote(noteVal);
+    if (pizzaErr) {
+      updateNoteState(false);
+      alert(pizzaErr);
+      el("note").focus();
+      return;
+    }
+  }
+
   if (String(itemObj.name).includes("請於備註填") && noteVal === "") {
     updateNoteState(false);
     alert("⚠️ 請在「備註欄」填寫口味、餅皮、副食或飲料選項後再送出！");

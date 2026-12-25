@@ -248,6 +248,14 @@ const potMainConfigs = {
   "御膳坊間": { categoryKey: "風味鍋燒", options: ["意麵", "雞絲", "烏龍", "冬粉", "泡麵", "白飯"], label: "🍜 主食選擇" },
   "冠成涼麵": { categoryKey: "麵食類", options: ["辣", "不辣", "麻醬"], label: "🍛 醬料選擇" },
   "蘑菇咖哩": { categoryKey: "咖哩飯", options: ["黑咖哩(辣)", "+起司$15", "甜咖哩(不辣)"], label: "🍛 醬料選擇" },
+  "福樺鴨肉飯": { categoryKey: "當歸鴨麵類",
+  isDuckNoodle: true,  label: "🍜 份量與麵類",  sizeOptions: [
+    { label: "小 (90元)", value: "小", price: 90 },
+    { label: "大 (100元)", value: "大", price: 100 }
+  ],
+  noodleOptions: ["麵", "麵線", "米粉", "冬粉"]
+},
+
   "洪師傅便當": [
     { itemKey: "綜合便當", options: ["豆乳雞", "魚塊", "油雞", "香腸"], label: "🍜主食四選二" },
   ]
@@ -634,11 +642,39 @@ function handleDynamicUI(shouldFocusNote = false) {
                   (configData.itemKey && itemObj.name.includes(configData.itemKey));
     if (match) targetConfig = configData;
   }
-
   if (targetConfig) {
     el("additionalLabel").textContent = targetConfig.label;
     
-    if (targetConfig.isDoubleSelect) {
+    if (targetConfig.isDuckNoodle) {
+      const sizeHtml = targetConfig.sizeOptions
+        .map(s => `<option value="${s.value}" data-price="${s.price}">${s.label}</option>`)
+        .join('');
+      const noodleHtml = targetConfig.noodleOptions
+        .map(n => `<option value="${n}">${n}</option>`)
+        .join('');
+
+      container.innerHTML = `
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <select id="potMain1">
+            <option value="" disabled selected>請選擇份量</option>
+            ${sizeHtml}
+          </select>
+          <select id="potMain2">
+            <option value="" disabled selected>請選擇麵類</option>
+            ${noodleHtml}
+          </select>
+        </div>
+      `;
+
+      // 切換份量時即時更新金額
+      el("potMain1").onchange = () => {
+        const selectedOpt = el("potMain1").selectedOptions[0];
+        if (selectedOpt) {
+          el("menuItem").dataset.overridePrice = selectedOpt.dataset.price;
+        }
+      };
+    } else if (targetConfig.isDoubleSelect) {
+
       const opts1Html = targetConfig.options1.map(o => `<option value="${o}">${o}</option>`).join('');
       const opts2Html = targetConfig.options2.map(o => `<option value="${o}">${o}</option>`).join('');
 
